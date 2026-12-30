@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Murder Party</title>
+<style>
+html, body { margin: 0; height: 100%; background: #0b0f16; overflow: hidden; color: #efe6d2; font-family: Georgia, "Times New Roman", serif; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; outline: none; display: block; -webkit-user-select: none; user-select: none; }
+#wait { position: fixed; inset: 0; background: #0b0f16; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; text-align: center; padding: 20px; box-sizing: border-box; }
+#wait h1 { margin: 0; font-weight: normal; font-size: clamp(34px, 6vw, 66px); letter-spacing: .04em; }
+#wait p { margin: 0; font-size: 18px; max-width: 34em; line-height: 1.5; color: #b9ae97; }
+#bar { width: min(420px, 70vw); height: 4px; background: #232a36; overflow: hidden; }
+#bar div { height: 100%; width: 0; background: #c9a24b; }
+.word { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 9; width: min(620px, 90vw); box-sizing: border-box; background: #141a24f5; padding: 14px 18px; border: 1px solid #c9a24b; font-size: 17px; line-height: 1.45; text-align: center; }
+button { margin-top: 10px; padding: 8px 18px; font: inherit; font-size: 16px; background: #c9a24b; color: #14100a; border: 0; cursor: pointer; }
+#gate { display: none; gap: 10px; }
+#gate input { font: inherit; font-size: 18px; padding: 10px 14px; width: 220px; border: 1px solid #c9a24b; background: #141a24; color: #efe6d2; }
+#gate button { margin: 0; }
+#news { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); display: none; align-items: center; gap: 14px; background: #141a24f5; border: 1px solid #c9a24b; padding: 10px 10px 10px 18px; font-size: 16px; }
+#news button { margin: 0; }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="wait"><h1>Murder Party</h1><div id="bar"><div id="done"></div></div><form id="gate"><input id="word" type="password" autocomplete="off" aria-label="Password" placeholder="Password"><button>Come aboard</button></form><p id="say">Fetching the ship</p></div>
+<div id="news"><span>A new version is ready. Reload after your evening.</span><button id="again">Reload</button></div>
+<script>
+var G = {"v": "8k-1a7969", "lock": {"salt": "WSGH4uaxVbc+SpgC2VKHhg==", "rounds": 600000, "proof": "ufJ2jqQUUgRCxlqkfghNd7od9E3Uik1snNwxXfY4YSJtGJCt6hD7uA=="}, "bytes": 109838520, "loader": "game/loader-015e33c88c54.js", "data": ["game/data-de4621ff7a6c.bin", "game/data-ee8b7f1103a5.bin", "game/data-6760f3f5f00e.bin"], "framework": ["game/framework-acd2678aaa9a.bin"], "code": ["game/code-f351c3e699e8.bin"]};
+var canvas = document.getElementById("game"), wait = document.getElementById("wait"), say = document.getElementById("say"), bar = document.getElementById("bar");
+// who draws? Without a graphics card the processor paints every picture. A chip inside the processor gets no more points than a full HD screen has
+var card = (function () { try { var c = document.createElement("canvas").getContext("webgl2"), e = c.getExtension("WEBGL_debug_renderer_info"), s = String(c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)), l = c.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return s; } catch (e) { return ""; } })();
+var painted = /SwiftShader|llvmpipe|softpipe|Basic Render/i.test(card), weak = painted || /Intel|UHD|Iris|Radeon\(TM\) (Vega )?\d* ?Graphics|Radeon Graphics|Radeon(\(TM\))? \d{3}M\b/i.test(card) && !/Arc/i.test(card);
+var hand = matchMedia("(pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+function points() { var d = Math.min(window.devicePixelRatio || 1, 1.25); if (weak) d = Math.min(d, Math.sqrt((painted ? 5e5 : 1.5e6) / Math.max(1, innerWidth * innerHeight))); return d; }
+function stop(words) { wait.style.display = "flex"; bar.style.display = "none"; say.textContent = words; }
+function tell(html, button, then) { var d = document.createElement("div"); d.className = "word"; d.innerHTML = html + "<br><button>" + button + "</button>"; document.body.appendChild(d); d.querySelector("button").onclick = function () { d.remove(); if (then) then(); canvas.focus(); }; }
+// a laptop often has two chips, and Windows gives the browser the weak one; no page may choose. Slow on the weak one: say once where to change it
+function watch() {
+    var known = 0; try { known = localStorage.getItem("mp-chip"); } catch (e) { } if (known || painted || !weak || !/Windows/.test(navigator.userAgent)) return;
+    var all = [], last = 0, bad = 0, from = performance.now() + 15000;
+    requestAnimationFrame(function look(now) {
+        if (document.hidden || now < from) { last = 0; all = []; } else { if (last) all.push(now - last); last = now; }
+        if (all.length >= 90) { all.sort(function (a, b) { return a - b; }); bad = all[45] > 33 ? bad + 1 : 0; all = []; last = 0; }
+        if (bad < 2) { requestAnimationFrame(look); return; }
+        if (document.exitPointerLock) document.exitPointerLock();
+        tell("The game runs slowly on this chip. If your laptop also has a GeForce or Radeon card, plug in the charger, open <b>Windows Settings, System, Display, Graphics</b>, choose this browser, <b>Options, High performance</b>, then close and reopen the browser.", "Got it", function () { try { localStorage.setItem("mp-chip", "1"); } catch (e) { } });
+    });
+}
+// ---- only in the page that goes online: the password, the pieces, and a word about a newer version
+var $ = function (i) { return document.getElementById(i); };
+function fresh(v) { var u = new URL(location.href); u.searchParams.set("v", v); location.replace(u); }      // the letters in ?join= stay
+function newest() { return fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { return j && j.v || G.v; }).catch(function () { return G.v; }); }
+var b64 = function (a) { return btoa(String.fromCharCode.apply(null, new Uint8Array(a))); }, raw = function (s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); };
+function unlock(key, bytes) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) }, key, bytes.subarray(12)); }
+function test(bytes) { return crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["decrypt"]).then(function (k) { return unlock(k, raw(G.lock.proof)).then(function () { return k; }); }); }
+function fromWord(w) { return crypto.subtle.importKey("raw", new TextEncoder().encode(w.trim().toLowerCase()), "PBKDF2", false, ["deriveBits"]).then(function (k) { return crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: raw(G.lock.salt), iterations: G.lock.rounds }, k, 256); }); }
+function gate() {
+    return new Promise(function (done) {
+        function ask(words) { $("gate").style.display = "flex"; bar.style.display = "none"; say.textContent = words; $("word").focus(); }
+        function open_(k) { $("gate").style.display = "none"; bar.style.display = "block"; say.textContent = "Fetching the ship"; done(k); }
+        $("gate").onsubmit = function (e) {
+            e.preventDefault(); say.textContent = "One moment";
+            fromWord($("word").value).then(function (bits) { return test(new Uint8Array(bits)).then(function (k) { try { localStorage.setItem("mp-key", b64(bits)); } catch (x) { } open_(k); }); })
+                .catch(function () { $("word").value = ""; ask("That isn't the password."); });
+        };
+        var kept = null; try { kept = localStorage.getItem("mp-key"); } catch (x) { }
+        if (kept) test(raw(kept)).then(open_, function () { ask("Type the password you were given."); }); else ask("Type the password you were given.");
+    });
+}
+// The pieces are kept in the browser, so that the ship is fetched once and not every evening. What an older version left is cleared away.
+function store() { return window.caches ? caches.open("murder-party").catch(function () { return null; }) : Promise.resolve(null); }
+function tidy(box, wanted) { if (box) box.keys().then(function (all) { all.forEach(function (q) { if (!wanted.some(function (n) { return q.url.endsWith(n); })) box.delete(q); }); }).catch(function () { }); }
+function fetchAll(key) {
+    var kinds = ["data", "framework", "code"], got = 0, wanted = [];
+    kinds.forEach(function (k) { wanted = wanted.concat(G[k]); });
+    function count(n) { got += n; $("done").style.width = Math.round(80 * Math.min(1, got / G.bytes)) + "%"; say.textContent = "Fetching the ship: " + Math.round(got / 1e6) + " of " + Math.round(G.bytes / 1e6) + " MB. Only this once."; }
+    function load(name, box, tries) {
+        var had = 0;
+        return fetch(name).then(function (r) {
+            if (!r.ok) throw new Error("a file is missing (" + r.status + ")");
+            var rd = r.body.getReader(), parts = [], len = 0;
+            return (function more() { return rd.read().then(function (q) {
+                if (!q.done) { parts.push(q.value); len += q.value.length; had = len; count(q.value.length); return more(); }
+                var a = new Uint8Array(len), at = 0; parts.forEach(function (p) { a.set(p, at); at += p.length; }); return a;
+            }); })();
+        }).then(function (a) { if (box) box.put(name, new Response(a)).catch(function () { }); return a; })
+            .catch(function (e) { count(-had); if (tries <= 0) throw e; return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return load(name, box, tries - 1); }); });
+    }
+    return store().then(function (box) {
+        tidy(box, wanted);
+        function piece(name) {
+            var kept = box ? box.match(name).then(function (r) { return r ? r.arrayBuffer() : null; }).catch(function () { return null; }) : Promise.resolve(null);
+            return kept.then(function (b) { if (b) { count(b.byteLength); return new Uint8Array(b); } return load(name, box, 3); })
+                .then(function (a) { return key ? unlock(key, a).catch(function (e) { if (box) box.delete(name); throw new Error("a piece of the ship arrived damaged. Reload the page"); }) : a; });
+        }
+        return Promise.all(kinds.map(function (k) { return Promise.all(G[k].map(piece)).then(function (all) { return URL.createObjectURL(new Blob(all, { type: "application/octet-stream" })); }); }));
+    }).then(function (u) { say.textContent = "Putting the ship together"; return { data: u[0], framework: u[1], code: u[2] }; });
+}
+// A relay for those whose network allows no direct line (meet.jspre asks for mpIce). The game is as good without it: nothing waits for it, and nothing fails with it.
+function relay(key) {
+    if (key && G.lock.relay) unlock(key, raw(G.lock.relay)).then(function (b) { return JSON.parse(new TextDecoder().decode(b)); })
+        .then(function (r) { return Array.isArray(r) ? r : fetch(r.url).then(function (a) { return a.json(); }); })
+        .then(function (l) { if (Array.isArray(l)) window.mpIce = l; else if (l && l.iceServers) window.mpIce = [].concat(l.iceServers); }).catch(function (e) { console.log("relay: " + e); });
+    return key;
+}
+function go() {
+    newest().then(function (v) {
+        if (v !== G.v && new URLSearchParams(location.search).get("v") !== v) { fresh(v); return; }      // the browser kept an old page
+        var s = document.createElement("script"); s.src = G.loader;
+        var there = new Promise(function (ok, no) { s.onload = ok; s.onerror = function () { no(new Error("a file is missing")); }; }); document.head.appendChild(s);
+        return there.then(function () { return G.lock ? gate() : null; }).then(relay).then(fetchAll).then(begin);
+    }).catch(function (e) { stop("The game could not start: " + (e && e.message || e)); });
+}
+// somebody published while you were playing: say so, never interrupt
+setInterval(function () { if (document.hidden) return; newest().then(function (v) { if (v === G.v) return; $("news").style.display = "flex"; $("again").onclick = function () { fresh(v); }; }); }, 60000);
+var ready = false;
+window.mpShown = function () { ready = true; wait.style.display = "none"; canvas.focus(); watch(); };      // the game says when its first long frames are over
+function begin(f) {
+    createUnityInstance(canvas, {
+        dataUrl: f.data,
+        frameworkUrl: f.framework,
+        codeUrl: f.code,
+        streamingAssetsUrl: "later-74146939ef",
+        companyName: "AdScience",
+        productName: "Murder Party",
+        productVersion: G.v,
+        devicePixelRatio: points(),
+        autoSyncPersistentDataPath: true,
+        errorHandler: function (e) { return /pointer|exited the lock/i.test(String(e)); },
+        showBanner: function (words, kind) { console.log(kind + ": " + words); if (kind === "error") stop(words); }
+    }, function (p) { document.getElementById("done").style.width = Math.round(80 + p * 20) + "%"; if (p >= .5) say.textContent = "Coming aboard. The first time takes longest."; })
+        .then(function (g) { window.murder = g; setTimeout(function () { if (!ready) window.mpShown(); }, 60000); })
+        .catch(function (e) { stop("The game could not start: " + e); });
+}
+if (!document.createElement("canvas").getContext("webgl2")) stop("This browser can't draw the game. Try a newer Chrome, Edge or Firefox, with graphics acceleration switched on.");
+else if (hand) stop("Murder Party needs a computer with a mouse and a keyboard. Open this link there.");
+else { if (painted) tell("This browser isn't using your graphics card, so the game will be very slow. In Chrome, open <b>chrome://settings/system</b>, switch on <b>Use graphics acceleration when available</b> and relaunch.", "Play anyway"); go(); }
+</script>
+</body>
+</html>
