@@ -28,7 +28,7 @@ button { margin-top: 10px; padding: 8px 18px; font: inherit; font-size: 16px; ba
 <div id="wait"><h1>Murder Party</h1><div id="bar"><div id="done"></div></div><form id="gate"><input id="word" type="password" autocomplete="off" aria-label="Password" placeholder="Password"><button>Come aboard</button></form><p id="say">Fetching the ship</p></div>
 <div id="news"><span>A new version is ready. Reload after your evening.</span><button id="again">Reload</button></div>
 <script>
-var G = {"v": "8l-b8d6b3", "lock": {"salt": "WSGH4uaxVbc+SpgC2VKHhg==", "rounds": 600000, "proof": "ufJ2jqQUUgRCxlqkfghNd7od9E3Uik1snNwxXfY4YSJtGJCt6hD7uA=="}, "bytes": 113704834, "loader": "game/loader-57682fe42766.js", "data": ["game/data-1fedc0ab06d8.bin", "game/data-d01f68c44fa8.bin", "game/data-67d0cbc9b9d8.bin"], "framework": ["game/framework-7c2a5b08aee1.bin"], "code": ["game/code-910055bcf39e.bin"]};
+var G = {"v": "8m-18f31a", "lock": {"salt": "WSGH4uaxVbc+SpgC2VKHhg==", "rounds": 600000, "proof": "ufJ2jqQUUgRCxlqkfghNd7od9E3Uik1snNwxXfY4YSJtGJCt6hD7uA=="}, "bytes": 114081234, "loader": "game/loader-3628f475848a.js", "data": ["game/data-95ef9d07f084.bin", "game/data-683d4f431fbb.bin", "game/data-a8efb3116195.bin"], "framework": ["game/framework-ddd3084d509b.bin"], "code": ["game/code-41c4a40a465b.bin"]};
 var canvas = document.getElementById("game"), wait = document.getElementById("wait"), say = document.getElementById("say"), bar = document.getElementById("bar");
 // who draws? Without a graphics card the processor paints every picture. A chip inside the processor gets no more points than a full HD screen has
 var card = (function () { try { var c = document.createElement("canvas").getContext("webgl2"), e = c.getExtension("WEBGL_debug_renderer_info"), s = String(c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)), l = c.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); return s; } catch (e) { return ""; } })();
@@ -139,7 +139,7 @@ function begin(f) {
         dataUrl: f.data,
         frameworkUrl: f.framework,
         codeUrl: f.code,
-        streamingAssetsUrl: "later-74146939ef",
+        streamingAssetsUrl: "later-fa6987ab14",
         companyName: "AdScience",
         productName: "Murder Party",
         productVersion: G.v,
